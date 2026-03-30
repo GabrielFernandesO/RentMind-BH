@@ -2,8 +2,10 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import joblib
+from pathlib import Path
 
-
+# BASE DO PROJETO
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 # 1. CONFIGURAÇÃO DA PÁGINA (Deve ser a primeira linha)
 st.set_page_config(
@@ -74,12 +76,15 @@ st.markdown("""
     </style>
     """, unsafe_allow_html=True)
 
-# 3. CARREGAMENTO DE ARTEFATOS (Sua lógica original)
+# 3. CARREGAMENTO DE ARTEFATOS
 @st.cache_resource
 def load_assets():
-    modelo = joblib.load("../data/processed/modelo_aluguel.pkl")
-    colunas_modelo = joblib.load("../data/processed/colunas_modelo.pkl")
-    mapa_bairro = joblib.load("../data/processed/mapa_bairro.pkl")
+    data_dir = BASE_DIR / "data" / "processed"
+
+    modelo = joblib.load(data_dir / "modelo_aluguel.pkl")
+    colunas_modelo = joblib.load(data_dir / "colunas_modelo.pkl")
+    mapa_bairro = joblib.load(data_dir / "mapa_bairro.pkl")
+
     return modelo, colunas_modelo, mapa_bairro
 
 modelo, colunas_modelo, mapa_bairro = load_assets()
@@ -90,7 +95,6 @@ with st.sidebar:
     st.write("Defina as características do imóvel:")
     st.divider()
     
-    # Seus inputs originais
     bairro = st.selectbox("📍 Bairro", sorted(mapa_bairro.keys()))
     area = st.number_input("📏 Área (m²)", min_value=10, max_value=500, value=70)
     quartos = st.number_input("🛏️ Quartos", min_value=0, max_value=10, value=2)
@@ -104,9 +108,7 @@ with st.sidebar:
 st.markdown('<h1 class="main-title">RentMind BH</h1>', unsafe_allow_html=True)
 st.markdown("<p style='color: #888; font-size: 1.2rem;'>Previsões de Aluguéis no Mercado Imobiliário de Belo Horizonte</p>", unsafe_allow_html=True)
 
-# Container centralizado para o resultado
 if btn_prever:
-    # --- SUA LÓGICA DE PROCESSAMENTO (Exatamente como você criou) ---
     input_data = pd.DataFrame(
         np.zeros((1, len(colunas_modelo))),
         columns=colunas_modelo
@@ -127,13 +129,10 @@ if btn_prever:
     if "bairro_encoded" in input_data.columns:
         input_data["bairro_encoded"] = mapa_bairro.get(bairro, 0)
 
-    # Garantir ordem correta
     input_data = input_data[colunas_modelo]
 
-    # Predição
     pred = modelo.predict(input_data)
 
-    # --- EXIBIÇÃO PREMIUM DO RESULTADO ---
     st.markdown(f"""
         <div class="prediction-box">
             <p style="color: #00d2ff; font-weight: bold; margin-bottom: 5px; text-transform: uppercase;">Valor sugerido para {bairro}</p>
@@ -144,7 +143,6 @@ if btn_prever:
     st.balloons()
 
 else:
-    # Placeholder quando não há predição
     st.markdown(f"""
         <div style="text-align: center; padding: 80px; margin-top: 20px; border: 2px dashed rgba(255,255,255,0.1); border-radius: 20px; color: #555;">
             <h2 style="color: #444;">Aguardando Configuração</h2>
